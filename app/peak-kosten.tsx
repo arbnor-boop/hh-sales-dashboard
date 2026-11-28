@@ -129,18 +129,13 @@ function Karte({ titel, children }: { titel: string; children: React.ReactNode }
   );
 }
 
-type Ansicht = "alle" | "projekte" | "mitarbeiter";
-
-// nurHH: HH-Sales-Dashboard – nur HH-Projekte und -Mitarbeiter, ohne Firmen-Umschalter.
-// ansicht: "projekte" oder "mitarbeiter" zeigt nur diesen Teil (eigene Reiter im HH-Dashboard).
-export default function PeakKosten({ nurHH = false, ansicht = "alle" }: { nurHH?: boolean; ansicht?: Ansicht } = {}) {
+export default function PeakKosten() {
   const [projekte, setProjekte] = useState<ProjektZeile[]>([]);
   const [mitarbeiter, setMitarbeiter] = useState<MaZeile[]>([]);
   const [status, setStatus] = useState<"laden" | "ok" | "fehler">("laden");
   const [monat, setMonat] = useState("");
   const [offen, setOffen] = useState<Set<string>>(new Set());
-  const [firmaWahl, setFirma] = useState<Firma>("gesamt");
-  const firma: Firma = nurHH ? "hh" : firmaWahl;
+  const [firma, setFirma] = useState<Firma>("gesamt");
 
   useEffect(() => {
     let aktiv = true;
@@ -207,36 +202,23 @@ export default function PeakKosten({ nurHH = false, ansicht = "alle" }: { nurHH?
     return [...m.values()].sort((a, b) => b.ergebnis - a.ergebnis);
   }, [mSel]);
 
-  const maKpi = useMemo(() => {
-    const s = (k: "kosten" | "einnahmen" | "retainer" | "ergebnis") => proPerson.reduce((t, r) => t + r[k], 0);
-    return { kosten: s("kosten"), einnahmen: s("einnahmen"), retainer: s("retainer"), ergebnis: s("ergebnis"), positiv: proPerson.filter((r) => r.ergebnis > 0).length, anzahl: proPerson.length };
-  }, [proPerson]);
-  const zeigeProjekte = ansicht !== "mitarbeiter";
-  const zeigeMitarbeiter = ansicht !== "projekte";
-  const quelle = nurHH ? "„Projekte_2026“ (Reiter „2026“) und „Mitarbeiterkosten“ (Reiter „Tabellenblatt10“)" : "„Peak Projekte & Mitarbeiterkosten 2026“ (Reiter „Projekte“ und „Mitarbeiter“)";
-
   const maxMonat = Math.max(1, ...proMonat.map((r) => Math.max(r.umsatz, r.kosten)));
   const zeitraum = monat ? monatName(monat) : "Ganzes Jahr";
 
-  if (status === "laden") return <div style={{ padding: 40, color: F.muted }}>{ansicht === "mitarbeiter" ? "Lade Mitarbeiterkosten…" : "Lade Projekte & Kosten…"}</div>;
+  if (status === "laden") return <div style={{ padding: 40, color: F.muted }}>Lade Projekte & Kosten…</div>;
   if (status === "fehler")
     return (
       <div style={{ padding: 24, background: F.card, border: `1px solid ${F.border}`, borderRadius: 12, color: F.text }}>
-        {nurHH ? (
-          <>Die Tabellen „Projekte_2026“ und „Mitarbeiterkosten“ konnten nicht geladen werden. In Vercel müssen
-          <code> HH_PROJEKTE_CSV_URL</code> und <code>HH_MITARBEITER_CSV_URL</code> gesetzt sein (CSV-Link aus „Datei → Freigeben → Im Web veröffentlichen“).</>
-        ) : (
-          <>Die Tabelle „Peak Projekte & Mitarbeiterkosten 26“ konnte nicht geladen werden. In Vercel müssen
-          <code> PEAK_PROJEKTE_CSV_URL</code> und <code>PEAK_MITARBEITER_CSV_URL</code> gesetzt sein.</>
-        )}
+        Die Tabelle „Peak Projekte & Mitarbeiterkosten 26“ konnte nicht geladen werden. In Vercel müssen
+        <code> PEAK_PROJEKTE_CSV_URL</code> und <code>PEAK_MITARBEITER_CSV_URL</code> gesetzt sein.
       </div>
     );
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20, color: F.text }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>{ansicht === "projekte" ? "📁 Projekte" : ansicht === "mitarbeiter" ? "👤 Mitarbeiterkosten" : "💼 Projekte & Kosten"} — {zeitraum}</h2>
-        {!nurHH && <div style={{ display: "flex", gap: 4, background: F.th, borderRadius: 20, padding: 3 }}>
+        <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>💼 Projekte & Kosten — {zeitraum}</h2>
+        <div style={{ display: "flex", gap: 4, background: F.th, borderRadius: 20, padding: 3 }}>
           {FIRMEN.map(([f, label]) => (
             <button key={f} onClick={() => setFirma(f)}
               style={{ padding: "6px 14px", borderRadius: 16, border: "none", cursor: "pointer", fontSize: 13, fontWeight: 700,
@@ -244,7 +226,7 @@ export default function PeakKosten({ nurHH = false, ansicht = "alle" }: { nurHH?
               {label}
             </button>
           ))}
-        </div>}
+        </div>
         <select value={monat} onChange={(e) => setMonat(e.target.value)}
           style={{ marginLeft: "auto", padding: "8px 12px", borderRadius: 8, border: `1px solid ${F.border}`, background: F.card, color: F.text, fontSize: 13 }}>
           <option value="">Ganzes Jahr</option>
@@ -252,7 +234,6 @@ export default function PeakKosten({ nurHH = false, ansicht = "alle" }: { nurHH?
         </select>
       </div>
 
-      {zeigeProjekte && (<>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 16 }}>
         <Kachel titel="Umsatz netto" wert={eur(kpi.umsatz)} sub={zeitraum} farbeOben={F.akzent} />
         <Kachel titel="Mitarbeiterkosten" wert={eur(kpi.kosten)} sub={(kpi.umsatz ? pct(kpi.kosten / kpi.umsatz) : "—") + " vom Umsatz"} farbeOben={F.amber} />
@@ -324,17 +305,6 @@ export default function PeakKosten({ nurHH = false, ansicht = "alle" }: { nurHH?
         </table>
       </Karte>
 
-      </>)}
-
-      {zeigeMitarbeiter && (<>
-      {ansicht === "mitarbeiter" && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 16 }}>
-          <Kachel titel="Gesamtkosten" wert={eur(maKpi.kosten)} sub="inkl. Reisekosten" farbeOben={F.amber} />
-          <Kachel titel="Einnahmen" wert={eur(maKpi.einnahmen)} sub="den Mitarbeitern zugeordnet" farbeOben={F.akzent} />
-          <Kachel titel="Retainer" wert={eur(maKpi.retainer)} sub="feste Beträge" farbeOben={F.akzent} />
-          <Kachel titel="Ergebnis" wert={eur(maKpi.ergebnis)} sub={`${maKpi.positiv} von ${maKpi.anzahl} Mitarbeitern im Plus`} farbeOben={F.green} />
-        </div>
-      )}
       <Karte titel="Mitarbeiter-Rentabilität (Ergebnis = Einnahmen + Retainer − Gesamtkosten)">
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
           <thead><tr>
@@ -355,11 +325,10 @@ export default function PeakKosten({ nurHH = false, ansicht = "alle" }: { nurHH?
           </tbody>
         </table>
       </Karte>
-      </>)}
 
       <p style={{ fontSize: 12, color: F.muted, margin: 0 }}>
-        Quelle: Google Sheet {quelle}, aktualisiert alle 5 Minuten.
-        Gewinn = Umsatz minus Summe der Mitarbeiter-Spalten. Ergebnis = Einnahmen + Retainer − Gesamtkosten.{nurHH && " Peak-Projekte und Peak-Mitarbeiter sind ausgeblendet."}
+        Quelle: Google Sheet „Peak Projekte & Mitarbeiterkosten 2026“ (Reiter „Projekte“ und „Mitarbeiter“), aktualisiert alle 5 Minuten.
+        Gewinn = Umsatz minus Summe der Mitarbeiter-Spalten.
       </p>
     </div>
   );

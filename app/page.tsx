@@ -3656,7 +3656,7 @@ function parseCSV(text: string): Deal[] {
 }
 
 // Im Peak-Dashboard (Projekte-Modus) ausgeblendete Reiter
-const PEAK_HIDDEN_TABS: readonly string[] = ["kosten","hh_projekte","hh_mitarbeiter","admin","closer_intern","closer_extern","rangliste","jahresuebersicht","pivot"];
+const PEAK_HIDDEN_TABS: readonly string[] = ["kosten","admin","closer_intern","closer_extern","rangliste","jahresuebersicht","pivot"];
 // Im HH-Sales-Dashboard ausgeblendete Reiter
 const HH_HIDDEN_TABS: readonly string[] = ["kosten","marge","jahresuebersicht","closer_intern","closer_extern","pivot","rangliste","admin"];
 
@@ -5088,7 +5088,7 @@ export default function Dashboard() {
 
   const [selectedMonth, setSelectedMonth] = useState("Mai 2026");
   const [selectedDatum, setSelectedDatum] = useState("04.05.2026");
-  const [activeTab, setActiveTab] = useState<"dashboard"|"tagesansicht"|"wochenansicht"|"monatsansicht"|"jahresuebersicht"|"closer_intern"|"closer_extern"|"pivot"|"rangliste"|"netcash"|"provisionen"|"marge"|"admin"|"kosten"|"hh_projekte"|"hh_mitarbeiter">("dashboard");
+  const [activeTab, setActiveTab] = useState<"dashboard"|"tagesansicht"|"wochenansicht"|"monatsansicht"|"jahresuebersicht"|"closer_intern"|"closer_extern"|"pivot"|"rangliste"|"netcash"|"provisionen"|"marge"|"admin"|"kosten">("dashboard");
   const [uploadedDeals, setUploadedDeals] = useState<Deal[]|null>(null);
   // Peak-Dashboard: HH-Sales-Deals und Umschalter "Nur Peak" / "Gesamt Peak + HH"
   const [hhDeals, setHhDeals] = useState<Deal[]>([]);
@@ -5671,7 +5671,7 @@ export default function Dashboard() {
         )}
         <div style={{padding:"14px 12px 4px"}}>
           <div style={{fontSize:10,color:"#d4c9b8",letterSpacing:"2px",marginBottom:6,padding:"0 4px",textTransform:"uppercase"}}>Ansicht</div>
-          {([["dashboard","🏠 Übersicht"],["tagesansicht","📅 Tagesansicht"],["wochenansicht","📆 Wochenansicht"],["monatsansicht","📊 Monatsansicht"],["jahresuebersicht","📈 Jahresübersicht"],["closer_intern","👤 Closer Intern"],["closer_extern","👤 Closer Extern"],["pivot","📋 Pivot"],["rangliste","🏆 Rangliste"],["netcash","💵 Net-Cash-Update"],["provisionen","💰 Provisionen"],["marge","📊 Marge"],["kosten","💼 Projekte & Kosten"],["hh_projekte","📁 Projekte"],["hh_mitarbeiter","👤 Mitarbeiterkosten"],["admin","⚙️ Closer Admin"]] as const).filter(([t])=>!(IS_PROJEKTE?PEAK_HIDDEN_TABS:HH_HIDDEN_TABS).includes(t)).map(([t,lbl])=>(
+          {([["dashboard","🏠 Übersicht"],["tagesansicht","📅 Tagesansicht"],["wochenansicht","📆 Wochenansicht"],["monatsansicht","📊 Monatsansicht"],["jahresuebersicht","📈 Jahresübersicht"],["closer_intern","👤 Closer Intern"],["closer_extern","👤 Closer Extern"],["pivot","📋 Pivot"],["rangliste","🏆 Rangliste"],["netcash","💵 Net-Cash-Update"],["provisionen","💰 Provisionen"],["marge","📊 Marge"],["kosten","💼 Projekte & Kosten"],["admin","⚙️ Closer Admin"]] as const).filter(([t])=>!(IS_PROJEKTE?PEAK_HIDDEN_TABS:HH_HIDDEN_TABS).includes(t)).map(([t,lbl])=>(
             <button key={t} onClick={()=>setActiveTab(t)} style={sideBtn(activeTab===t)}>
               <span>{lbl}</span>
               {activeTab===t&&<span style={{width:6,height:6,borderRadius:"50%",background:C.indigo,flexShrink:0}}/>}
@@ -6934,8 +6934,6 @@ export default function Dashboard() {
           );
         })()}
         {activeTab==="kosten"&&IS_PROJEKTE&&<PeakKosten/>}
-        {activeTab==="hh_projekte"&&!IS_PROJEKTE&&<PeakKosten nurHH ansicht="projekte"/>}
-        {activeTab==="hh_mitarbeiter"&&!IS_PROJEKTE&&<PeakKosten nurHH ansicht="mitarbeiter"/>}
         {activeTab==="marge"&&(()=>{
           const months = Object.keys(MONAT_TO_GID);
           const isJahr = margeAnsicht === "jahr";
