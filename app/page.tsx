@@ -4568,9 +4568,16 @@ function parseFirmenCSV(text: string): {firma:string; datum:string; name:string;
   
   const parseNum = (s: string) => {
     if (!s) return null;
-    const clean = s.replace(/Fr\./g,"").replace(/Fr /g,"").replace(/€/g,"").replace(/\s/g,"").replace(/[\u00a0\u202f]/g,"").replace(/\./g,"").replace(",",".").replace("−","-").replace("–","-").trim();
-    if (!clean || clean==="-") return null;
-    const n = parseFloat(clean);
+    let c = s.replace(/Fr\./g,"").replace(/Fr /g,"").replace(/CHF/g,"").replace(/€/g,"").replace(/\s/g,"").replace(/[\u00a0\u202f]/g,"").trim();
+    c = c.replace("−","-").replace("–","-");
+    // Swiss apostrophe thousands: 10'810.00 → 10810.00
+    if (/\d'\d/.test(c)) { c = c.replace(/'/g,""); }
+    // Dot-decimal (no comma, e.g. -447.44 or -237.70): exactly one dot with 1-2 digits
+    else if (/^-?\d+\.\d{1,2}$/.test(c)) { /* valid float, leave as-is */ }
+    // German format: 1.234,56 → remove dots, replace comma with dot
+    else { c = c.replace(/\./g,"").replace(",","."); }
+    if (!c || c==="-") return null;
+    const n = parseFloat(c);
     return isNaN(n) ? null : n;
   };
 
