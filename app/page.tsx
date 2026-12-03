@@ -6952,9 +6952,19 @@ export default function Dashboard() {
           type MargeFirmaRow = {firma:string; short:string; ein:number; aus:number; gewinn:number; marge:number; kontostand:number; isCHF:boolean};
           const firmaMap: Record<string,{ein:number;aus:number}> = {};
           MARGE_FIRMEN.forEach(f=>{ firmaMap[f]={ein:0,aus:0}; });
+          // Umbuchungen innerhalb von Peak (Peak Revenue AG ↔ Peak Revenue Operations AG) sind kein Umsatz
+          // und keine Ausgabe, denn beide Konten stehen im selben Abschnitt "Peak Revenue AG & Operations".
+          // Zahlungen an andere Firmen (z. B. Peak/HH → HP Venius) bleiben drin, weil die Gegenbuchung im Sheet fehlt.
+          const MARGE_INTERN_PEAK = /peak\s*revenue/i;
+          const istIntern = (r:{firma:string;name:string}) => r.firma==="Peak Revenue AG" && MARGE_INTERN_PEAK.test(r.name);
+          let internEin = 0, internAus = 0;
           activeRows.forEach(r=>{
             if (!firmaMap[r.firma]) return;
             const faktor = MARGE_CHF_FIRMEN.has(r.firma) ? MARGE_CHF_TO_EUR : 1;
+            if (istIntern(r)) {
+              if (r.betrag>=0) internEin += r.betrag * faktor; else internAus += r.betrag * faktor;
+              return;
+            }
             if (r.betrag>=0) firmaMap[r.firma].ein += r.betrag * faktor;
             else firmaMap[r.firma].aus += r.betrag * faktor;
           });
@@ -7048,6 +7058,11 @@ export default function Dashboard() {
                   </tbody>
                 </table>
               </div>
+              {(internEin!==0||internAus!==0)&&(
+                <div style={{fontSize:12,color:C.muted,margin:"-8px 0 20px 4px"}}>
+                  Umbuchungen zwischen Peak Revenue AG und Peak Revenue Operations AG nicht mitgezählt: {fmtE(internEin)} Einnahmen und {fmtE(internAus)} Ausgaben (umgerechnet in EUR).
+                </div>
+              )}
               {/* Ziel-Marge Analyse */}
               {totEin>0&&(
                 <div style={{...card() as object,padding:0,overflow:"auto",marginBottom:16}}>
